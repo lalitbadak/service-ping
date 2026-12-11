@@ -1,6 +1,6 @@
 # Service Ping
 
-Service Ping tracks appliances, warranty documents, and service dates. The private beta signs in with Neon Auth. Appliance records and photos in this build are saved in the current browser under the signed-in account.
+Service Ping tracks appliances, warranty documents, and service dates. The private beta signs in with Neon Auth and saves appliances and photos to the account’s Neon database. The standalone preview stores data in the browser.
 
 ## Run locally from GitHub
 
@@ -13,15 +13,20 @@ npm run dev
 
 Open <http://localhost:5173/>. The standalone preview uses browser storage. In Windows PowerShell, use `npm.cmd` if `npm` is blocked by the local script policy.
 
-## Run with Neon Auth
+## Run the Neon beta
 
-Create `.env.beta` next to `package.json` and set `VITE_NEON_AUTH_URL` to your branch's Neon Auth URL. Stop the standalone server with **Ctrl+C**, then start beta mode.
+Create `.env.beta` next to `package.json` with the Auth and Data API URLs from the same Neon branch. Apply [the database schema](db/Service-Ping-Neon-Schema.sql) when setting up a fresh database. Stop the standalone server with **Ctrl+C**, then start beta mode.
+
+~~~dotenv
+VITE_NEON_AUTH_URL=https://<auth-host>/app/auth
+VITE_NEON_DATA_API_URL=https://<data-api-host>/app/rest/v1
+~~~
 
 ~~~sh
 npm run dev -- --mode beta
 ~~~
 
-After an administrator adds your email address, open the app and select **Create account** to activate your access. Use **Forgot password?** to recover it later. See [the database schema](db/Service-Ping-Neon-Schema.sql) for the planned cloud storage tables and policies.
+If signup is enabled on the branch, select **Create account**, then sign in with your email and password. Use **Forgot password?** for account recovery. Neon Auth supplies a session token to the Data API, and PostgreSQL row-level policies scope reads and writes to the signed-in account.
 
 ## Test appliance setup
 
