@@ -28,7 +28,7 @@ export function newAppliance(type, name = '') {
   }
 }
 
-export function validateAppliance(fields) {
+export function validateAppliance(fields, { maxServiceInterval = 120, maxCoverageLabelLength = 80 } = {}) {
   for (const key of ['purchaseDate', 'returnBy', 'warrantyEnd', 'secondaryEnd', 'lastService', 'nextService']) {
     if (fields[key] && !isDate(fields[key])) return 'Enter a valid date between 1900 and 2199.'
   }
@@ -39,8 +39,11 @@ export function validateAppliance(fields) {
   if (fields.nextService && fields.lastService && fields.nextService < fields.lastService) {
     return 'The next service cannot come before the last service.'
   }
-  if (fields.interval !== '' && (!/^\d+$/.test(fields.interval) || Number(fields.interval) < 1 || Number(fields.interval) > 120)) {
-    return 'Enter a service interval from 1 to 120 months.'
+  if (fields.interval !== '' && (!/^\d+$/.test(fields.interval) || Number(fields.interval) < 1 || Number(fields.interval) > maxServiceInterval)) {
+    return 'Enter a service interval from 1 to ' + maxServiceInterval + ' months.'
+  }
+  if (fields.secondaryName && [...fields.secondaryName.trim()].length > maxCoverageLabelLength) {
+    return 'Keep the extra coverage name within ' + maxCoverageLabelLength + ' characters.'
   }
   return ''
 }

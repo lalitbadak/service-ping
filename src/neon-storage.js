@@ -2,6 +2,8 @@ import { authClient } from './neon-auth.js'
 import { createHomeStorage as createExistingStorage } from './storage.js'
 
 const apiUrl = import.meta.env.VITE_NEON_DATA_API_URL?.trim().replace(/\/+$/, '')
+const maxServiceInterval = 60
+const maxCoverageLabelLength = 60
 
 const applianceFields = {
   type: 'category',
@@ -32,8 +34,8 @@ function toApplianceRow(record) {
     if (value === undefined) continue
     if (field === 'interval') {
       const months = value === '' || value === null ? null : Number(value)
-      if (months !== null && (!Number.isInteger(months) || months < 1 || months > 60)) {
-        throw new Error('Enter a service interval from 1 to 60 months.')
+      if (months !== null && (!Number.isInteger(months) || months < 1 || months > maxServiceInterval)) {
+        throw new Error('Enter a service interval from 1 to ' + maxServiceInterval + ' months.')
       }
       row[column] = months
     } else {
@@ -68,12 +70,32 @@ function encodePhoto(photo) {
   })
 }
 
+function unconfirmedSave(message = 'Could not confirm the save. Check your saved appliances before trying again.') {
+  return Object.assign(new Error(message), { name: 'UnconfirmedSaveError' })
+}
+
+function requestError(status, data) {
+  if (status === 401) return new Error('Your session expired. Sign in again.')
+  if (data?.code === '42703' || data?.code === '42P01' || data?.code === 'PGRST204') {
+    return new Error('This beta build and its database schema do not match. Open the latest build with the matching Neon branch.')
+  }
+  if (status === 403) return new Error('This account cannot access these records. Check that you are signed in to the correct beta account.')
+  if (status === 429) return new Error('Too many requests. Wait a moment before trying again.')
+  if (data?.code === '23514') {
+    return new Error(/maximum of 40 appliances/i.test(data.message)
+      ? 'You can save up to 40 appliances.'
+      : 'Some appliance details fall outside the allowed limits. Review them and try again.')
+  }
+  return new Error('The database could not complete the request. Try again.')
+}
+
 export function createHomeStorage(accountId) {
   const existing = createExistingStorage(accountId)
   const setupKey = 'service-ping.setup-complete:' + accountId
 
   async function request(table, { method = 'GET', query, body, prefer } = {}) {
     if (!apiUrl) throw new Error('The Neon Data API URL is missing from this beta session.')
+    if (!navigator.onLine) throw new Error('You are offline. Reconnect and try again.')
     const result = await authClient?.getSession()
     const { session, user } = result?.data ?? {}
     if (!session?.token || user?.id !== accountId) throw new Error('Sign in again to open your saved appliances.')
@@ -84,16 +106,30 @@ export function createHomeStorage(accountId) {
     const headers = { Authorization: 'Bearer ' + session.token }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     if (prefer) headers.Prefer = prefer
-    const response = await fetch(url, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: 'no-store',
-    })
+    const addingAppliances = method === 'POST' && table === 'appliances'
+    let response
+    try {
+      response = await fetch(url, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20_000),
+      })
+    } catch {
+      if (addingAppliances) throw unconfirmedSave()
+      throw new Error('Could not reach saved appliances. Check your connection and try again.')
+    }
 
-    if (response.status === 401) throw new Error('Your session expired. Sign in again.')
     const data = await response.json().catch(() => null)
-    if (!response.ok) throw new Error(data?.message || 'Could not reach saved appliances. Try again.')
+    if (!response.ok) {
+      if (addingAppliances && response.status >= 500) throw unconfirmedSave()
+      throw requestError(response.status, data)
+    }
+    if ((method === 'GET' || prefer?.includes('return=representation')) && !Array.isArray(data)) {
+      if (addingAppliances) throw unconfirmedSave()
+      throw new Error('The database response could not be read. Try again.')
+    }
     return data
   }
 
@@ -149,12 +185,13 @@ export function createHomeStorage(accountId) {
       body: records.map(toApplianceRow),
       prefer: 'return=representation',
     })
+    if (rows.length !== records.length || rows.some(row => !row?.id)) throw unconfirmedSave()
     finishSetup()
     if (photoRow) {
       try {
         await savePhotos(rows.map(row => row.id), photoRow)
       } catch {
-        throw new Error('Appliances saved. Open each appliance to attach its photo again.')
+        throw unconfirmedSave('Appliances saved. Check the list, then open each appliance to attach its photo again.')
       }
     }
     return rows.map(row => fromApplianceRow({ ...row, has_photo: photoRow ? true : row.has_photo }))
@@ -185,5 +222,5 @@ export function createHomeStorage(accountId) {
     await request('appliances', { method: 'DELETE', query: { id: 'eq.' + id } })
   }
 
-  return { ...existing, loadHome, loadPhoto, addAppliances, updateAppliance, deleteAppliance }
+  return { ...existing, maxServiceInterval, maxCoverageLabelLength, loadHome, loadPhoto, addAppliances, updateAppliance, deleteAppliance }
 }

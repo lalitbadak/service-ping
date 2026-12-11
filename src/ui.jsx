@@ -43,7 +43,7 @@ export function Brand() {
   )
 }
 
-export function Modal({ title, description, onClose, children, narrow = false }) {
+export function Modal({ title, description, onClose, children, narrow = false, busy = false }) {
   const dialog = useRef(null)
   const titleId = useId()
   useEffect(() => {
@@ -57,14 +57,14 @@ export function Modal({ title, description, onClose, children, narrow = false })
       ref={dialog}
       className={'dialog' + (narrow ? ' dialog-narrow' : '')}
       aria-labelledby={titleId}
-      onCancel={event => { event.preventDefault(); onClose() }}
+      onCancel={event => { event.preventDefault(); if (!busy) onClose() }}
     >
       <div className="dialog-header">
         <div>
           <h2 id={titleId}>{title}</h2>
           {description && <p>{description}</p>}
         </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+        <button type="button" className="icon-button" onClick={onClose} aria-label="Close" disabled={busy}>
           <X size={21} aria-hidden="true" />
         </button>
       </div>

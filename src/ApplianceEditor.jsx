@@ -169,7 +169,7 @@ export function ApplianceEditor({ record, storage, onSave, onArchive, onDelete }
   function saveForm(event) {
     event.preventDefault()
     if (status.kind === 'reading') return
-    const problem = validateAppliance(fields)
+    const problem = validateAppliance(fields, storage)
     if (problem) {
       setError(problem)
       return
