@@ -1,0 +1,8 @@
+node_modules/
+dist/
+login-preview/
+public/ocr/
+.env
+.env.*
+/Service-Ping-*/
+/*.zip

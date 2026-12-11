@@ -1,0 +1,27 @@
+{
+  "name": "service-ping",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/prepare-ocr.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/prepare-ocr.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@neon/auth": "0.8.2",
+    "@tesseract.js-data/eng": "1.0.0",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tesseract.js": "7.0.0",
+    "zxing-wasm": "3.1.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2"
+  }
+}
