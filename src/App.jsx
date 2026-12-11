@@ -80,8 +80,8 @@ export default function App({ storage = previewStorage, account }) {
     setPickerError('')
     const records = selection.map(({ type, name }) => prepareAppliance(newAppliance(type, name)))
     try {
-      await addAppliances(records, { finishSetup: home.needsSetup })
-      setHome(current => ({ needsSetup: false, appliances: [...records, ...current.appliances] }))
+      const saved = await addAppliances(records, { finishSetup: home.needsSetup })
+      setHome(current => ({ needsSetup: false, appliances: [...(saved ?? records), ...current.appliances] }))
       if (readOverlay(accountId)?.kind === 'picker') closeOverlay()
       if (records.length) announce(records.length === 1 ? 'Appliance added' : records.length + ' appliances added')
     } catch (error) {
@@ -129,7 +129,7 @@ export default function App({ storage = previewStorage, account }) {
         {loadError ? (
           <EmptyState icon={CircleAlert} title="Could not open saved appliances"
             action={<button className="button button-primary" onClick={refresh}>Try again</button>}>
-            Check that this browser allows local storage.
+            {accountId ? 'Check your connection and try again.' : 'Check that this browser allows local storage.'}
           </EmptyState>
         ) : <p role="status"><LoaderCircle size={21} className="spinner" aria-hidden="true" />Opening your appliances…</p>}
       </main>

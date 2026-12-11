@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import App from './App.jsx'
 import { AuthPage, AuthScreen } from './AuthPage.jsx'
 import { authClient } from './neon-auth.js'
-import { createHomeStorage } from './storage.js'
+import { createHomeStorage } from './neon-storage.js'
 
 function SignedInHome({ user, client, explicitSignOut }) {
   const storage = useMemo(() => createHomeStorage(user.id), [user.id])
@@ -33,9 +33,11 @@ function PrivateApp({ client }) {
   const recentUser = useRef(null)
   const explicitSignOut = useRef(false)
   const [expired, setExpired] = useState(false)
+  const [checkedSession, setCheckedSession] = useState(false)
   const user = data?.session && data?.user?.id ? data.user : null
 
   useEffect(() => {
+    if (!isPending && !error) setCheckedSession(true)
     if (user) {
       recentUser.current = user.id
       setExpired(false)
@@ -46,10 +48,10 @@ function PrivateApp({ client }) {
     }
   }, [user, isPending, error])
 
-  if (isPending && !data) {
+  if (isPending && !data && !checkedSession) {
     return <AuthScreen title="Opening Service Ping"><p role="status">Checking your session…</p></AuthScreen>
   }
-  if (error && !user) {
+  if (error && !user && !checkedSession) {
     return (
       <AuthScreen title="Could not check your session">
         <p role="alert">Check your connection and try again.</p>

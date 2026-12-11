@@ -84,8 +84,9 @@ function SettingsPanel({ account }) {
       </section>
       <section className="panel settings-card">
         <span className="setting-icon"><HardDrive size={23} aria-hidden="true" /></span>
-        <h2>On this device</h2>
-        <p>Your records and photos are saved in this browser. Photo reading happens on your device.</p>
+        <h2>{account ? 'Saved to your account' : 'On this device'}</h2>
+        <p>{account ? 'Appliances and saved photos sync to your Service Ping account. Photo reading happens on your device.'
+          : 'Your records and photos are saved in this browser. Photo reading happens on your device.'}</p>
       </section>
     </div>
   )
